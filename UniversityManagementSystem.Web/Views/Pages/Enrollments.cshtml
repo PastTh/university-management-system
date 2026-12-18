@@ -1,0 +1,156 @@
+﻿@{
+    ViewData["Title"] = "Enrollments";
+}
+
+<div class="card">
+    <div class="card-header bg-transparent d-flex flex-wrap gap-2 align-items-center justify-content-between p-3">
+        <div class="input-group search-box">
+            <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+            <input type="search" class="form-control" id="search" placeholder="Search enrollments" />
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-secondary" id="count"></span>
+            <button type="button" class="btn btn-primary btn-sm" id="enrollButton">
+                <i class="bi bi-plus-lg me-1"></i>Enroll student
+            </button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Course</th>
+                    <th>Status</th>
+                    <th>Grade</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="enrollModal" tabindex="-1" aria-labelledby="enrollModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="enrollForm">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="enrollModalLabel">Enroll student</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <div id="formError" class="alert alert-danger d-none" role="alert"></div>
+
+                <div class="mb-3">
+                    <label for="studentId" class="form-label">Student</label>
+                    <select class="form-select" id="studentId" required>
+                        <option value="">Select a student</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="courseId" class="form-label">Course</label>
+                    <select class="form-select" id="courseId" required>
+                        <option value="">Select a course</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="saveButton">Enroll</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/ui.js" asp-append-version="true"></script>
+    <script>
+        (async () => {
+        const badges = {
+        Active: 'text-bg-primary',
+        Completed: 'text-bg-success',
+        Dropped: 'text-bg-secondary'
+        };
+
+        const table = await UI.dataTable({
+        url: '/api/enrollments',
+        body: document.getElementById('tableBody'),
+        search: document.getElementById('search'),
+        count: document.getElementById('count'),
+        emptyText: 'No enrollments yet.',
+        columns: [
+        { value: e => e.studentName },
+        { value: e => e.courseTitle },
+        {
+        value: e => e.status,
+        html: e => `<span class="badge ${badges[e.status] ?? 'text-bg-light'}">${UI.escapeHtml(e.status)}</span>`
+        },
+        { value: e => e.grade ?? '–' }
+        ]
+        });
+
+        const modal = new bootstrap.Modal(document.getElementById('enrollModal'));
+        const form = document.getElementById('enrollForm');
+        const errorBox = document.getElementById('formError');
+        const saveButton = document.getElementById('saveButton');
+        const studentSelect = document.getElementById('studentId');
+        const courseSelect = document.getElementById('courseId');
+
+        const showError = (text) => {
+        errorBox.textContent = text;
+        errorBox.classList.remove('d-none');
+        };
+
+        const fill = async (url, select, label) => {
+        try {
+        const res = await Auth.apiFetch(url);
+        if (!res.ok) return;
+        (await res.json()).forEach(item => select.add(new Option(label(item), item.id)));
+        } catch { }
+        };
+
+        await Promise.all([
+        fill('/api/students', studentSelect, s => `${s.firstName} ${s.lastName} (${s.matricNumber})`),
+        fill('/api/courses', courseSelect, c => `${c.code} – ${c.title}`)
+        ]);
+
+        document.getElementById('enrollButton').addEventListener('click', () => {
+        form.reset();
+        errorBox.classList.add('d-none');
+        modal.show();
+        });
+
+        form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorBox.classList.add('d-none');
+        saveButton.disabled = true;
+
+        try {
+        const res = await Auth.apiFetch('/api/enrollments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+        studentId: studentSelect.value,
+        courseId: courseSelect.value
+        })
+        });
+
+        if (res.ok) {
+        modal.hide();
+        await table.reload();
+        } else if (res.status === 409 || res.status === 404) {
+        showError(await res.text());
+        } else {
+        showError('Please check the details and try again.');
+        }
+        } catch {
+        showError('Could not reach the server. Please try again.');
+        } finally {
+        saveButton.disabled = false;
+        }
+        });
+        })();
+    </script>
+}

@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="UniversityManagementSystem.Application/UniversityManagementSystem.Application.csproj" Id="b214da4b-a0dd-4896-9729-e2ffe858db81" />
+  <Project Path="UniversityManagementSystem.Domain/UniversityManagementSystem.Domain.csproj" Id="d9a101c7-d936-4230-83fe-35f2a8b37728" />
+  <Project Path="UniversityManagementSystem.Infrastructure/UniversityManagementSystem.Infrastructure.csproj" Id="e89fc92a-899a-4790-aa40-e780cf228e42" />
+  <Project Path="UniversityManagementSystem.Tests/UniversityManagementSystem.Tests.csproj" Id="2732a002-08c9-4d79-b153-b4a04e3c64f2" />
+  <Project Path="UniversityManagementSystem.Web/UniversityManagementSystem.Web.csproj" Id="af802667-09d3-4178-afe6-ab22b03c5441" />
+</Solution>

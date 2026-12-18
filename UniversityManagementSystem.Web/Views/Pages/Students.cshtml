@@ -1,0 +1,195 @@
+﻿@{
+    ViewData["Title"] = "Students";
+}
+
+<div id="pageError" class="alert alert-danger d-none" role="alert"></div>
+
+<div class="card">
+    <div class="card-header bg-transparent d-flex flex-wrap gap-2 align-items-center justify-content-between p-3">
+        <div class="input-group search-box">
+            <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+            <input type="search" class="form-control" id="search" placeholder="Search students" />
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-secondary" id="count"></span>
+            <button type="button" class="btn btn-primary btn-sm" id="addStudentButton" data-roles="Admin">
+                <i class="bi bi-plus-lg me-1"></i>Add student
+            </button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Matric number</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Department</th>
+                    <th data-roles="Admin"></th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="studentModal" tabindex="-1" aria-labelledby="studentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="studentForm">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="studentModalLabel">Add student</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <div id="formError" class="alert alert-danger d-none" role="alert"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="firstName" class="form-label">First name</label>
+                        <input type="text" class="form-control" id="firstName" maxlength="100" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="lastName" class="form-label">Last name</label>
+                        <input type="text" class="form-control" id="lastName" maxlength="100" required />
+                    </div>
+                    <div class="col-12">
+                        <label for="email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="email" maxlength="200" required />
+                    </div>
+                    <div class="col-12">
+                        <label for="departmentId" class="form-label">Department</label>
+                        <select class="form-select" id="departmentId" required>
+                            <option value="">Select a department</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="saveButton">Save student</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<partial name="_CredentialsModal" />
+
+@section Scripts {
+    <script src="~/js/ui.js" asp-append-version="true"></script>
+    <script>
+        (async () => {
+        const isAdmin = Auth.getUser()?.roles.includes('Admin');
+        const departments = await UI.departmentNames();
+
+        const pageError = document.getElementById('pageError');
+        const showPageError = (text) => {
+        pageError.textContent = text;
+        pageError.classList.remove('d-none');
+        };
+
+        const accounts = UI.accounts({ role: 'Student', showError: showPageError });
+
+        // ----- The table -----
+        const columns = [
+        { value: s => s.matricNumber },
+        { value: s => `${s.firstName} ${s.lastName}` },
+        { value: s => s.email },
+        { value: s => departments[s.departmentId] ?? 'Unknown' }
+        ];
+
+        if (isAdmin) {
+        columns.push({
+        html: s => {
+        const id = UI.escapeHtml(s.id);
+        return `<button type="button" class="btn btn-sm btn-outline-secondary me-1"
+        data-action="login" data-id="${id}">Create login</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary"
+        data-action="reset" data-id="${id}">Reset password</button>`;
+        }
+        });
+        }
+
+        const table = await UI.dataTable({
+        url: '/api/students',
+        body: document.getElementById('tableBody'),
+        search: document.getElementById('search'),
+        count: document.getElementById('count'),
+        emptyText: 'No students found.',
+        columns,
+        onAction: (action, student) => {
+        pageError.classList.add('d-none');
+
+        const person = {
+        id: student.id,
+        name: `${student.firstName} ${student.lastName}`,
+        email: student.email
+        };
+
+        if (action === 'login') accounts.createLogin(person);
+        if (action === 'reset') accounts.resetPassword(person);
+        }
+        });
+
+        // ----- The add-student form -----
+        const modal = new bootstrap.Modal(document.getElementById('studentModal'));
+        const form = document.getElementById('studentForm');
+        const errorBox = document.getElementById('formError');
+        const saveButton = document.getElementById('saveButton');
+        const departmentSelect = document.getElementById('departmentId');
+
+        Object.entries(departments)
+        .sort((a, b) => a[1].localeCompare(b[1]))
+        .forEach(([id, name]) => departmentSelect.add(new Option(name, id)));
+
+        const showError = (text) => {
+        errorBox.textContent = text;
+        errorBox.classList.remove('d-none');
+        };
+
+        document.getElementById('addStudentButton').addEventListener('click', () => {
+        form.reset();
+        errorBox.classList.add('d-none');
+        modal.show();
+        });
+
+        form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorBox.classList.add('d-none');
+        saveButton.disabled = true;
+
+        try {
+        const res = await Auth.apiFetch('/api/students', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+        firstName: document.getElementById('firstName').value.trim(),
+        lastName: document.getElementById('lastName').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        departmentId: departmentSelect.value
+        })
+        });
+
+        if (res.ok) {
+        modal.hide();
+        await table.reload();
+        } else if (res.status === 409 || res.status === 404) {
+        showError(await res.text());
+        } else {
+        showError('Please check the details and try again.');
+        }
+        } catch {
+        showError('Could not reach the server. Please try again.');
+        } finally {
+        saveButton.disabled = false;
+        }
+        });
+        })().catch(err => {
+        console.error(err);
+        document.getElementById('tableBody').innerHTML =
+        '<tr><td colspan="5" class="text-center text-danger py-5">Something went wrong loading this page.</td></tr>';
+        });
+    </script>
+}

@@ -1,0 +1,60 @@
+﻿@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="stat-card">
+            <div class="stat-icon"><i class="bi bi-people"></i></div>
+            <div>
+                <div class="stat-label">Students</div>
+                <div class="stat-value" id="statStudents">–</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="stat-card">
+            <div class="stat-icon"><i class="bi bi-journal-bookmark"></i></div>
+            <div>
+                <div class="stat-label">Courses</div>
+                <div class="stat-value" id="statCourses">–</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="stat-card">
+            <div class="stat-icon"><i class="bi bi-clipboard-check"></i></div>
+            <div>
+                <div class="stat-label">Active enrollments</div>
+                <div class="stat-value" id="statEnrollments">–</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-4">
+        <h2 class="h6 mb-1">Welcome back</h2>
+        <p class="text-secondary mb-0">Here's a quick overview of the system.</p>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        (async () => {
+            const setCount = async (url, elementId, count = data => data.length) => {
+                try {
+                    const res = await Auth.apiFetch(url);
+                    if (!res.ok) return;
+                    document.getElementById(elementId).textContent = count(await res.json());
+                } catch { }
+            };
+
+            await Promise.all([
+                setCount('/api/students', 'statStudents'),
+                setCount('/api/courses', 'statCourses'),
+                setCount('/api/enrollments', 'statEnrollments',
+                    data => data.filter(e => e.status === 'Active').length)
+            ]);
+        })();
+    </script>
+}
