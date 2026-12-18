@@ -5,11 +5,6 @@
 A role-based university management web app built with \*\*ASP.NET Core (.NET 10)\*\* and \*\*Clean Architecture\*\*. Admins manage departments, staff, students and courses; lecturers complete and grade enrollments for their own department; students see their results and GPA.
 
 
-
-> \*\*Live demo:\*\* \_add link here\_ (free hosting, may be offline) · \*\*Video walkthrough:\*\* \_add link here\_
-
-
-
 !\[Dashboard](docs/screenshots/dashboard.png)
 
 
@@ -19,8 +14,6 @@ A role-based university management web app built with \*\*ASP.NET Core (.NET 10)
 
 
 | Role | Can do |
-
-|---|---|
 
 | \*\*Admin\*\* | Manage departments, lecturers, students and courses. Enroll students. Create logins and reset passwords. Complete and grade enrollments from any class roster. |
 
@@ -69,16 +62,18 @@ A role-based university management web app built with \*\*ASP.NET Core (.NET 10)
 ```mermaid
 
 flowchart LR
+    UI["MVC pages + Bootstrap 5"]
+    API["Web API controllers"]
+    APP["Application: services, DTOs, interfaces"]
+    DOM["Domain: entities, rules, value objects"]
+    INF["Infrastructure: EF Core, Identity, JWT, repositories"]
+    DB[("SQL Server")]
 
-&#x20;   UI\[MVC pages + Bootstrap 5] --> API\[Web API controllers]
-
-&#x20;   API --> APP\[Application: services, DTOs, interfaces]
-
-&#x20;   APP --> DOM\[Domain: entities, rules, value objects]
-
-&#x20;   INF\[Infrastructure: EF Core, Identity, JWT, repositories] --> APP
-
-&#x20;   INF --> DB\[(SQL Server)]
+    UI --> API
+    API --> APP
+    APP --> DOM
+    INF --> APP
+    INF --> DB
 
 ```
 
